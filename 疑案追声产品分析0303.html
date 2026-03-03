@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>疑案追声 Unheard — 深度拆解报告</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;700&family=Space+Mono:wght@400;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1eb;
+    --surface: #ffffff;
+    --surface2: #ece8e0;
+    --border: #d5cfc4;
+    --accent: #8b6530;
+    --accent2: #2d5f96;
+    --accent3: #5e3d8f;
+    --text: #1c1916;
+    --text-muted: #6b6560;
+    --text-dim: #b0a89e;
+    --red: #a83030;
+    --green: #2a6e4e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans SC', sans-serif;
+    font-weight: 300;
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Audio wave animation */
+  @keyframes wave {
+    0%, 100% { transform: scaleY(0.3); }
+    50% { transform: scaleY(1); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  @keyframes scan {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(100vh); }
+  }
+
+  /* Hero section */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 80px 40px;
+    overflow: hidden;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(139,101,48,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .scan-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(139,101,48,0.18), transparent);
+    animation: scan 8s linear infinite;
+    pointer-events: none;
+  }
+
+  .audio-waves {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 40px;
+  }
+
+  .audio-waves span {
+    width: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    animation: wave 1.2s ease-in-out infinite;
+  }
+
+  .audio-waves span:nth-child(1)  { height: 20px; animation-delay: 0s; }
+  .audio-waves span:nth-child(2)  { height: 35px; animation-delay: 0.1s; }
+  .audio-waves span:nth-child(3)  { height: 50px; animation-delay: 0.2s; }
+  .audio-waves span:nth-child(4)  { height: 40px; animation-delay: 0.15s; }
+  .audio-waves span:nth-child(5)  { height: 60px; animation-delay: 0.3s; }
+  .audio-waves span:nth-child(6)  { height: 45px; animation-delay: 0.25s; }
+  .audio-waves span:nth-child(7)  { height: 55px; animation-delay: 0.05s; }
+  .audio-waves span:nth-child(8)  { height: 35px; animation-delay: 0.35s; }
+  .audio-waves span:nth-child(9)  { height: 25px; animation-delay: 0.4s; }
+  .audio-waves span:nth-child(10) { height: 40px; animation-delay: 0.2s; }
+  .audio-waves span:nth-child(11) { height: 30px; animation-delay: 0.1s; }
+  .audio-waves span:nth-child(12) { height: 20px; animation-delay: 0.45s; }
+
+  .hero-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .hero-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: clamp(40px, 8vw, 80px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 12px;
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+
+  .hero-title .en {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.5em;
+    font-weight: 400;
+    color: var(--text-muted);
+    display: block;
+    letter-spacing: 0.2em;
+    margin-top: 8px;
+  }
+
+  .hero-subtitle {
+    font-size: 15px;
+    color: var(--text-muted);
+    max-width: 520px;
+    margin: 24px auto 0;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 32px;
+    margin-top: 48px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+
+  .hero-meta span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .hero-meta strong { color: var(--accent); font-size: 18px; }
+
+  /* Navigation dots */
+  .nav-dots {
+    position: fixed;
+    right: 24px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 100;
+  }
+
+  .nav-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .nav-dot.active, .nav-dot:hover {
+    background: var(--accent);
+    height: 20px;
+  }
+
+  /* Main container */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 40px;
+  }
+
+  /* Section styles */
+  .section {
+    padding: 100px 0;
+    border-top: 1px solid var(--border);
+    position: relative;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+    margin-bottom: 60px;
+  }
+
+  .section-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 32px;
+    transition: border-color 0.3s;
+  }
+
+  .card:hover { border-color: var(--accent); }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+
+  /* Tag */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: rgba(139,101,48,0.1);
+    border: 1px solid rgba(139,101,48,0.3);
+    border-radius: 1px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .tag.blue {
+    background: rgba(45,95,150,0.08);
+    border-color: rgba(45,95,150,0.25);
+    color: var(--accent2);
+  }
+
+  .tag.purple {
+    background: rgba(94,61,143,0.08);
+    border-color: rgba(94,61,143,0.25);
+    color: var(--accent3);
+  }
+
+  /* Mechanic diagram */
+  .mechanic-item {
+    display: flex;
+    gap: 24px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mechanic-item:last-child { border-bottom: none; }
+
+  .mechanic-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--border);
+    line-height: 1;
+    flex-shrink: 0;
+    width: 60px;
+  }
+
+  .mechanic-body h3 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  .mechanic-body p { color: var(--text-muted); font-size: 14px; line-height: 1.7; }
+
+  .mechanic-body .highlight {
+    display: inline-block;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* System diagram */
+  .system-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 48px;
+    margin: 40px 0;
+    position: relative;
+  }
+
+  .system-diagram::before {
+    content: 'SYSTEM ARCHITECTURE';
+    position: absolute;
+    top: -1px;
+    left: 24px;
+    transform: translateY(-50%);
+    background: var(--bg);
+    padding: 0 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+  }
+
+  .system-center {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .system-node {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 140px;
+    height: 140px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: rgba(139,101,48,0.06);
+  }
+
+  .system-node .node-label { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--accent); letter-spacing: 0.1em; }
+  .system-node .node-title { font-family: 'Noto Serif SC', serif; font-size: 16px; font-weight: 700; margin-top: 4px; }
+
+  .system-spokes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .spoke-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 20px;
+    text-align: center;
+    border-radius: 2px;
+  }
+
+  .spoke-icon { font-size: 24px; margin-bottom: 8px; }
+  .spoke-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .spoke-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+  /* User profile */
+  .profile-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 36px;
+  }
+
+  .profile-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 28px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .profile-avatar {
+    width: 64px;
+    height: 64px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    background: rgba(139,101,48,0.06);
+    flex-shrink: 0;
+  }
+
+  .profile-name { font-family: 'Noto Serif SC', serif; font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .profile-sub { font-size: 13px; color: var(--text-muted); }
+
+  .profile-trait {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+
+  .profile-trait:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .trait-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    width: 80px;
+    flex-shrink: 0;
+  }
+
+  .trait-value { color: var(--text); }
+
+  .trait-bar {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .trait-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 1s ease;
+  }
+
+  /* Review quotes */
+  .quote-block {
+    border-left: 3px solid var(--accent);
+    padding: 20px 24px;
+    background: var(--surface);
+    margin: 16px 0;
+    position: relative;
+  }
+
+  .quote-text {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.8;
+    margin-bottom: 12px;
+  }
+
+  .quote-source {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .quote-sentiment {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 1px;
+  }
+
+  .sentiment-pos { background: rgba(42,110,78,0.10); color: var(--green); }
+  .sentiment-neg { background: rgba(168,48,48,0.10); color: var(--red); }
+  .sentiment-mid { background: rgba(45,95,150,0.12); color: var(--accent2); }
+
+  /* Rating display */
+  .rating-display {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 16px 0;
+  }
+
+  .rating-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 48px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .rating-info { color: var(--text-muted); font-size: 13px; }
+
+  /* Timeline */
+  .timeline { position: relative; padding-left: 32px; }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .timeline-item {
+    position: relative;
+    margin-bottom: 40px;
+  }
+
+  .timeline-dot {
+    position: absolute;
+    left: -28px;
+    top: 6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+  }
+
+  .timeline-date {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+
+  .timeline-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .timeline-body { color: var(--text-muted); font-size: 14px; line-height: 1.7; }
+
+  /* Stats bar */
+  .stat-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-row:last-child { border-bottom: none; }
+
+  .stat-label { font-size: 13px; color: var(--text-muted); width: 160px; flex-shrink: 0; }
+  .stat-bar { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 2px; }
+  .stat-value { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--accent); width: 40px; text-align: right; }
+
+  /* Insight cards */
+  .insight {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    padding: 28px;
+  }
+
+  .insight.blue { border-top-color: var(--accent2); }
+  .insight.purple { border-top-color: var(--accent3); }
+
+  .insight-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .insight.blue .insight-label { color: var(--accent2); }
+  .insight.purple .insight-label { color: var(--accent3); }
+
+  .insight-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .insight-body { color: var(--text-muted); font-size: 14px; line-height: 1.8; }
+
+  /* Comparison table */
+  .compare-table { width: 100%; border-collapse: collapse; }
+
+  .compare-table th {
+    background: var(--surface);
+    padding: 14px 20px;
+    text-align: left;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .compare-table td {
+    padding: 14px 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .compare-table tr:last-child td { border-bottom: none; }
+
+  .compare-table tr:hover td { background: var(--surface); }
+
+  .cell-highlight { color: var(--text); font-weight: 500; }
+
+  .dot-positive { color: var(--green); }
+  .dot-negative { color: var(--red); }
+  .dot-neutral  { color: var(--accent2); }
+
+  /* Player behavior section */
+  .behavior-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    background: var(--border);
+    margin: 40px 0;
+  }
+
+  .behavior-cell {
+    background: var(--surface);
+    padding: 32px 24px;
+    text-align: center;
+  }
+
+  .behavior-icon { font-size: 32px; margin-bottom: 16px; }
+
+  .behavior-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .behavior-desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+  /* Trend section */
+  .trend-item {
+    display: flex;
+    gap: 20px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .trend-item:last-child { border-bottom: none; }
+
+  .trend-arrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    color: var(--accent);
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+
+  .trend-body h4 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .trend-body p { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+
+  /* Summary cards */
+  .summary-card {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+    border: 1px solid var(--border);
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .summary-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(139,101,48,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 60px 0;
+    text-align: center;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .system-spokes, .behavior-grid { grid-template-columns: 1fr; }
+    .container { padding: 0 20px; }
+    .hero { padding: 60px 20px; }
+    .hero-meta { flex-wrap: wrap; gap: 20px; }
+    .nav-dots { display: none; }
+    .system-diagram { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav-dots" id="navDots">
+  <div class="nav-dot active" onclick="scrollTo(0)"></div>
+  <div class="nav-dot" onclick="document.getElementById('s1').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="nav-dot" onclick="document.getElementById('s2').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="nav-dot" onclick="document.getElementById('s3').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="nav-dot" onclick="document.getElementById('s4').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="nav-dot" onclick="document.getElementById('s5').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="nav-dot" onclick="document.getElementById('s6').scrollIntoView({behavior:'smooth'})"></div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="scan-line"></div>
+  <div class="audio-waves">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <p class="hero-label">深度拆解报告</p>
+  <h1 class="hero-title">
+    疑案追声
+    <span class="en">UNHEARD — VOICES OF CRIME</span>
+  </h1>
+  <p class="hero-subtitle">由 NEXT Studios 开发，bilibili 联合发行的音频驱动侦探解谜游戏。本报告覆盖核心玩法系统、目标用户画像、玩家群体近年变化及游戏行为分析。</p>
+  <div class="hero-meta">
+    <span><strong>2019</strong>Steam 发行年份</span>
+    <span><strong>96%</strong>好评率（简中）</span>
+    <span><strong>32,517</strong>总评价数</span>
+    <span><strong>5+3</strong>章节 + DLC 数量</span>
+  </div>
+</section>
+
+<!-- SECTION 1: CORE MECHANICS -->
+<section class="section" id="s1">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2 class="section-title">核心玩法系统拆解</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <!-- System Diagram -->
+    <div class="system-diagram">
+      <div class="system-center">
+        <div class="system-node">
+          <span class="node-label">CORE</span>
+          <span class="node-title">声探系统</span>
+        </div>
+      </div>
+      <div class="system-spokes">
+        <div class="spoke-item">
+          <div class="spoke-icon">🎧</div>
+          <div class="spoke-title">音频空间感知</div>
+          <div class="spoke-desc">基于玩家位置的声音远近、左右声道动态变化</div>
+        </div>
+        <div class="spoke-item">
+          <div class="spoke-icon">⏱️</div>
+          <div class="spoke-title">时间轴控制</div>
+          <div class="spoke-desc">自由拖拽进度条，无限次回放，非线性解谜</div>
+        </div>
+        <div class="spoke-item">
+          <div class="spoke-icon">🏠</div>
+          <div class="spoke-title">平面图探索</div>
+          <div class="spoke-desc">俯视视角，玩家作为"声源追踪器"在房间间自由移动</div>
+        </div>
+        <div class="spoke-item">
+          <div class="spoke-icon">🔗</div>
+          <div class="spoke-title">人物声音匹配</div>
+          <div class="spoke-desc">将声音与人物对应，匹配真实身份是核心谜题</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mechanics -->
+    <div style="margin-top: 48px;">
+      <div class="mechanic-item">
+        <div class="mechanic-num">01</div>
+        <div class="mechanic-body">
+          <h3>声探系统（Acoustic Detective System）</h3>
+          <p>游戏最核心的创新机制。玩家扮演的"声探"通过神秘设备"听到过去的声音"。视觉表达极度克制：仅有二维平面图与白色音圈代表人物。全部叙事信息通过音频传递。这使得<span class="highlight">听觉成为唯一的信息输入通道</span>，颠覆了传统侦探游戏依赖视觉线索的范式。</p>
+        </div>
+      </div>
+
+      <div class="mechanic-item">
+        <div class="mechanic-num">02</div>
+        <div class="mechanic-body">
+          <h3>多线叙事 × 浸入式戏剧结构</h3>
+          <p>每个案件中所有人物同步在不同空间演绎各自故事线。玩家是"剪辑师"而非参与者：<span class="highlight">可以跟随一个角色全程，也可在多个角色间自由切换</span>。不同的观察顺序会产生截然不同的信息接收体验，同一案件每位玩家的解读路径都是独特的。灵感来源于浸入式戏剧（Immersive Theater）的空间叙事逻辑。</p>
+        </div>
+      </div>
+
+      <div class="mechanic-item">
+        <div class="mechanic-num">03</div>
+        <div class="mechanic-body">
+          <h3>本格推理致敬：信息对等原则</h3>
+          <p>致敬本格推理传统：<span class="highlight">玩家知道的信息与现场人物严格对等，没有任何隐藏线索</span>，没有需要钥匙才能打开的房间。这是对公平解谜的承诺——所有真相都潜藏在玩家已经"听到"的对话中，考验的是信息整合能力而非运气。</p>
+        </div>
+      </div>
+
+      <div class="mechanic-item">
+        <div class="mechanic-num">04</div>
+        <div class="mechanic-body">
+          <h3>互动式广播剧（Interactive Radio Drama）</h3>
+          <p>游戏将经典广播剧的声音叙事与游戏的探索交互结合。<span class="highlight">声音的空间化处理</span>是技术亮点：隔着房门的对话会呈现一强一弱，手机通话有杂音，脚步声、翻书声、打呼噜声等环境音效全部参与叙事构建。中英文版本配音差异极大，官方曾戏称英文版可作"英语听力材料"。</p>
+        </div>
+      </div>
+
+      <div class="mechanic-item">
+        <div class="mechanic-num">05</div>
+        <div class="mechanic-body">
+          <h3>解谜结构：两类问答</h3>
+          <p>案件结尾设置两类问题：①<span class="highlight">声音与人物身份对应</span>（"这个声音是谁？"），需要在全程聆听中逐步建立认知；②<span class="highlight">案情细节选择题</span>（"凶手是谁/动机是什么"），考验对所有支线信息的整合。本体难度较低，DLC难度显著提升，复杂度成梯次增长。零惩罚机制（答错可重试）降低了门槛，但也削减了部分成就感。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Critique matrix -->
+    <div style="margin-top: 60px;">
+      <h3 style="font-family: 'Noto Serif SC', serif; font-size: 18px; margin-bottom: 24px; color: var(--text-muted);">系统优劣评估</h3>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th>优势</th>
+            <th>局限</th>
+            <th>评价来源</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="cell-highlight">玩法创新性</td>
+            <td><span class="dot-positive">●</span> 音频驱动解谜全球罕见，体验独特</td>
+            <td><span class="dot-neutral">◐</span> 玩法单一，缺乏二级机制</td>
+            <td>Steam / 豆瓣</td>
+          </tr>
+          <tr>
+            <td class="cell-highlight">沉浸感</td>
+            <td><span class="dot-positive">●</span> 空间音效极佳，代入感强</td>
+            <td><span class="dot-negative">●</span> 无字幕，英语能力不足者受阻</td>
+            <td>篝火营地评测</td>
+          </tr>
+          <tr>
+            <td class="cell-highlight">解谜深度</td>
+            <td><span class="dot-positive">●</span> DLC难度高，叙事复杂度佳</td>
+            <td><span class="dot-negative">●</span> 本体难度过低，线索太充分</td>
+            <td>3DM / 知乎</td>
+          </tr>
+          <tr>
+            <td class="cell-highlight">叙事质量</td>
+            <td><span class="dot-positive">●</span> 剧本奇巧，结局意料之外</td>
+            <td><span class="dot-neutral">◐</span> 玩家代入感不足，情绪调动有限</td>
+            <td>游民星空 / 豆瓣</td>
+          </tr>
+          <tr>
+            <td class="cell-highlight">内容体量</td>
+            <td><span class="dot-positive">●</span> 免费DLC补充内容，诚意足</td>
+            <td><span class="dot-negative">●</span> 本体仅5章约2.5小时，较短</td>
+            <td>游侠网 / 3DM</td>
+          </tr>
+          <tr>
+            <td class="cell-highlight">门槛与受众</td>
+            <td><span class="dot-positive">●</span> 上手简单，非硬核玩家可玩</td>
+            <td><span class="dot-neutral">◐</span> 小众品类，不适合缺乏耐心者</td>
+            <td>开发者访谈</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 2: USER PROFILE -->
+<section class="section" id="s2">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2 class="section-title">核心用户画像</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="grid-2" style="gap: 40px; align-items: start;">
+      <!-- Primary persona -->
+      <div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">Unheard 吸引了一批相对小众但高度精准的用户群体，以下为两类核心玩家原型：</p>
+
+        <div class="profile-card" style="margin-bottom: 20px;">
+          <div class="profile-header">
+            <div class="profile-avatar">🎧</div>
+            <div>
+              <div class="profile-name">沉浸派推理爱好者</div>
+              <div class="profile-sub">核心用户 · 占比最高</div>
+            </div>
+          </div>
+          <div class="profile-trait">
+            <span class="trait-label">年龄区间</span>
+            <span class="trait-value">18—30岁，以大学生和职场初期为主</span>
+          </div>
+          <div class="profile-trait">
+            <span class="trait-label">前置背景</span>
+            <span class="trait-value">逆转裁判、弹丸论破、视觉小说爱好者</span>
+          </div>
+          <div class="profile-trait">
+            <span class="trait-label">媒介习惯</span>
+            <span class="trait-value">听播客、广播剧，关注机核/篝火/B站游戏区</span>
+          </div>
+          <div class="profile-trait">
+            <span class="trait-label">游玩动机</span>
+            <span class="trait-value">追求故事体验与新颖玩法，非竞技向</span>
+          </div>
+          <div style="margin-top: 20px; margin-bottom: 12px;">
+            <span style="font-family: 'Space Mono', monospace; font-size: 10px; color: var(--text-dim);">核心诉求强度</span>
+          </div>
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;"><span>叙事质量</span><span>96%</span></div>
+            <div class="trait-bar"><div class="trait-bar-fill" style="width: 96%;"></div></div>
+          </div>
+          <div style="margin-top: 10px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;"><span>音频沉浸感</span><span>92%</span></div>
+            <div class="trait-bar"><div class="trait-bar-fill" style="width: 92%;"></div></div>
+          </div>
+          <div style="margin-top: 10px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;"><span>推理挑战</span><span>70%</span></div>
+            <div class="trait-bar"><div class="trait-bar-fill" style="width: 70%;"></div></div>
+          </div>
+          <div style="margin-top: 10px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;"><span>游戏时长</span><span>40%</span></div>
+            <div class="trait-bar"><div class="trait-bar-fill" style="width: 40%;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="profile-card" style="margin-bottom: 20px;">
+          <div class="profile-header">
+            <div class="profile-avatar">🎭</div>
+            <div>
+              <div class="profile-name">轻度文化消费者</div>
+              <div class="profile-sub">次级用户 · 近年扩展群体</div>
+            </div>
+          </div>
+          <div class="profile-trait">
+            <span class="trait-label">年龄区间</span>
+            <span class="trait-value">22—35岁，有稳定收入的都市白领</span>
+          </div>
+          <div class="profile-trait">
+            <span class="trait-label">前置背景</span>
+            <span class="trait-value">剧集推理爱好者，偶尔玩游戏</span>
+          </div>
+          <div class="profile-trait">
+            <span class="trait-label">媒介习惯</span>
+            <span class="trait-value">看剧、听书，通过主播/短视频发现游戏</span>
+          </div>
+          <div class="profile-trait">
+            <span class="trait-label">游玩动机</span>
+            <span class="trait-value">低门槛、碎片化时间消费，体验故事为主</span>
+          </div>
+          <div style="margin-top: 20px; margin-bottom: 12px;">
+            <span style="font-family: 'Space Mono', monospace; font-size: 10px; color: var(--text-dim);">核心诉求强度</span>
+          </div>
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;"><span>叙事质量</span><span>88%</span></div>
+            <div class="trait-bar"><div class="trait-bar-fill" style="width: 88%; background: var(--accent2);"></div></div>
+          </div>
+          <div style="margin-top: 10px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;"><span>上手难度低</span><span>95%</span></div>
+            <div class="trait-bar"><div class="trait-bar-fill" style="width: 95%; background: var(--accent2);"></div></div>
+          </div>
+          <div style="margin-top: 10px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;"><span>配音演员/KOL</span><span>75%</span></div>
+            <div class="trait-bar"><div class="trait-bar-fill" style="width: 75%; background: var(--accent2);"></div></div>
+          </div>
+          <div style="margin-top: 10px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;"><span>推理挑战</span><span>35%</span></div>
+            <div class="trait-bar"><div class="trait-bar-fill" style="width: 35%; background: var(--accent2);"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="tag" style="margin-bottom: 16px;">用户关键特征</div>
+          <ul style="list-style: none; display: flex; flex-direction: column; gap: 12px;">
+            <li style="font-size: 14px; color: var(--text-muted); padding-left: 16px; border-left: 2px solid var(--accent);">📻 <strong style="color: var(--text);">多媒介交叉用户</strong>：广播剧/播客受众与游戏受众高度重合</li>
+            <li style="font-size: 14px; color: var(--text-muted); padding-left: 16px; border-left: 2px solid var(--accent2);">🎓 <strong style="color: var(--text);">高学历偏好</strong>：对叙事层次、剧本逻辑有较高要求</li>
+            <li style="font-size: 14px; color: var(--text-muted); padding-left: 16px; border-left: 2px solid var(--accent3);">🤝 <strong style="color: var(--text);">强社群传播</strong>：游玩后乐于分享推理过程，口碑驱动传播</li>
+            <li style="font-size: 14px; color: var(--text-muted); padding-left: 16px; border-left: 2px solid var(--accent);">⚖️ <strong style="color: var(--text);">价格敏感但认可价值</strong>：接受37-50元定价，对内容量有期待</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audience map -->
+    <div style="margin-top: 60px;">
+      <h3 style="font-family: 'Noto Serif SC', serif; font-size: 18px; margin-bottom: 28px; color: var(--text-muted);">用户特征全景</h3>
+      <div class="grid-3">
+        <div class="insight">
+          <div class="insight-label">平台分布</div>
+          <div class="insight-title">Steam 为主，移动端补充</div>
+          <div class="insight-body">国内玩家主要通过 Steam 接触，bilibili 的联合发行带来了B站用户群的导流。移动版（iOS/Android）于2022年上线，拓展了更广泛的碎片化用户。</div>
+        </div>
+        <div class="insight blue">
+          <div class="insight-label">性别分布</div>
+          <div class="insight-title">女性用户比例高于平均</div>
+          <div class="insight-body">相较于动作/射击类游戏，推理叙事类游戏女性受众比例明显偏高。广播剧与配音圈的联动（如知名配音演员路知行参与）进一步吸引了该群体。</div>
+        </div>
+        <div class="insight purple">
+          <div class="insight-label">地域特征</div>
+          <div class="insight-title">中国玩家为主体</div>
+          <div class="insight-body">中文配音口碑极佳，方言俚语引发强烈共鸣。海外版本因无字幕被部分玩家诟病，但英语母语玩家接受度较高，Steam全球好评稳定在91%以上。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3: REVIEWS AND EVALUATIONS -->
+<section class="section" id="s3">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2 class="section-title">玩家评价分析</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="grid-2" style="align-items: start; gap: 40px;">
+      <div>
+        <div style="display: flex; gap: 40px; margin-bottom: 40px;">
+          <div>
+            <div class="rating-display">
+              <span class="rating-num">96%</span>
+            </div>
+            <div class="rating-info">简体中文好评率（25,897篇评测）</div>
+          </div>
+          <div>
+            <div class="rating-display">
+              <span class="rating-num" style="font-size: 36px;">96%</span>
+            </div>
+            <div class="rating-info">近期163条评测，全语言总计 32,517条</div>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">创新玩法认可度</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 95%; background: var(--green);"></div></div>
+          <span class="stat-value">高</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">剧情质量满意度</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 85%; background: var(--green);"></div></div>
+          <span class="stat-value">高</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">配音质量满意度</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 88%; background: var(--green);"></div></div>
+          <span class="stat-value">高</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">解谜难度满意度</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 52%; background: var(--accent);"></div></div>
+          <span class="stat-value">中</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">内容体量满意度</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 45%; background: var(--red);"></div></div>
+          <span class="stat-value">低</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">重复游玩价值</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 40%; background: var(--red);"></div></div>
+          <span class="stat-value">低</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="quote-block">
+          <span class="quote-sentiment sentiment-pos">好评</span>
+          <p class="quote-text">「9分。必须的。打破了传统。如果上一次颠覆我的推理作品是弹丸论破，那这一部就是新的代表作品了。」</p>
+          <span class="quote-source">DOUBAN — 豆瓣用户评论</span>
+        </div>
+
+        <div class="quote-block">
+          <span class="quote-sentiment sentiment-pos">好评</span>
+          <p class="quote-text">「玩法非常独特，这是我第一次玩看不到画面的侦探游戏，但是并没有削弱紧张气氛，国产游戏真是让我惊艳了一把。」</p>
+          <span class="quote-source">DOUBAN — 豆瓣用户评论</span>
+        </div>
+
+        <div class="quote-block">
+          <span class="quote-sentiment sentiment-mid">中性</span>
+          <p class="quote-text">「感觉有点太执着于"听"本身了，玩家更像个做阅读理解的学生。可以加入更多工具来服务玩家，把玩家从反复听之中解放。」</p>
+          <span class="quote-source">DOUBAN — 资深用户分析</span>
+        </div>
+
+        <div class="quote-block">
+          <span class="quote-sentiment sentiment-neg">批评</span>
+          <p class="quote-text">「难度过低是最大的问题。录音记录了所有证据，反复倒带就能了解案情，不存在漏掉关键细节的情况，上手即精通。」</p>
+          <span class="quote-source">3DM — 专业评测</span>
+        </div>
+
+        <div class="quote-block">
+          <span class="quote-sentiment sentiment-pos">好评</span>
+          <p class="quote-text">「意外、开心、满足。是我至今为止最喜欢的NEXT作品。这数小时的体验里没有"赘肉"。」</p>
+          <span class="quote-source">篝火营地 — 游戏评测</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Key insight summary -->
+    <div style="margin-top: 60px; background: var(--surface); border: 1px solid var(--border); padding: 40px;">
+      <div class="tag" style="margin-bottom: 20px;">评价核心矛盾</div>
+      <div class="grid-2" style="gap: 40px;">
+        <div>
+          <h4 style="font-family: 'Noto Serif SC', serif; font-size: 16px; color: var(--green); margin-bottom: 12px;">✓ 玩家高度认可的价值</h4>
+          <ul style="list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--text-muted);">
+            <li>· 音频驱动玩法的<strong style="color: var(--text);">极度创新性</strong>，国内外均无先例</li>
+            <li>· <strong style="color: var(--text);">非线性叙事</strong>带来的独特解构感，像自己的剪辑师</li>
+            <li>· 出色的<strong style="color: var(--text);">中文配音</strong>与方言俚语的接地气处理</li>
+            <li>· 剧本结构严谨，「意料之外、情理之中」的反转设计</li>
+            <li>· 免费DLC内容补充，开发者诚意受到好评</li>
+          </ul>
+        </div>
+        <div>
+          <h4 style="font-family: 'Noto Serif SC', serif; font-size: 16px; color: var(--red); margin-bottom: 12px;">✗ 反复被提及的局限</h4>
+          <ul style="list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--text-muted);">
+            <li>· 本体<strong style="color: var(--text);">内容过少</strong>，2.5小时被认为难以值回票价</li>
+            <li>· <strong style="color: var(--text);">解谜难度偏低</strong>，线索过于充分，缺乏挑战感</li>
+            <li>· 玩法核心是"听+答题"，二级交互机制缺失</li>
+            <li>· 部分玩家认为<strong style="color: var(--text);">代入感不足</strong>，情绪调动有限</li>
+            <li>· 无字幕设计，对特定语言能力用户不友好</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4: PLAYER BEHAVIOR -->
+<section class="section" id="s4">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2 class="section-title">玩家游戏行为分析</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="behavior-grid">
+      <div class="behavior-cell">
+        <div class="behavior-icon">🔁</div>
+        <div class="behavior-title">反复回放型探索</div>
+        <div class="behavior-desc">玩家倾向多次重播时间轴，跟踪不同角色线索，建立完整拼图。每人的探索路径各异。</div>
+      </div>
+      <div class="behavior-cell">
+        <div class="behavior-icon">📝</div>
+        <div class="behavior-title">笔记记录行为</div>
+        <div class="behavior-desc">高投入玩家会主动记录人物关系、对话时间线。平面图与时间轴的结合驱动了记录习惯。</div>
+      </div>
+      <div class="behavior-cell">
+        <div class="behavior-icon">🎧</div>
+        <div class="behavior-title">耳机沉浸游玩</div>
+        <div class="behavior-desc">开发者与玩家均强调"戴耳机体验"的重要性，音频空间感是沉浸核心，音响也有效但效果次之。</div>
+      </div>
+      <div class="behavior-cell">
+        <div class="behavior-icon">💬</div>
+        <div class="behavior-title">讨论分享导向</div>
+        <div class="behavior-desc">通关后高频讨论结局解读，Steam社区和B站出现大量"剧情分析"内容。推理结果差异推动讨论。</div>
+      </div>
+      <div class="behavior-cell">
+        <div class="behavior-icon">⚡</div>
+        <div class="behavior-title">连续通关倾向</div>
+        <div class="behavior-desc">"一宿玩完"是高频描述。较短的体量反而配合了沉浸模式，玩家不愿意中断。</div>
+      </div>
+      <div class="behavior-cell">
+        <div class="behavior-icon">🧩</div>
+        <div class="behavior-title">信息整合主动性</div>
+        <div class="behavior-desc">玩家被迫在脑中主动重建故事时间线，属于主动建构型体验，不同于被动接受的线性叙事。</div>
+      </div>
+    </div>
+
+    <!-- Purchase & discovery behavior -->
+    <div class="grid-2" style="margin-top: 40px; gap: 24px;">
+      <div class="card">
+        <div class="tag" style="margin-bottom: 16px;">发现路径</div>
+        <h3 style="font-family: 'Noto Serif SC', serif; font-size: 16px; margin-bottom: 16px;">如何找到这款游戏</h3>
+        <div class="stat-row">
+          <span class="stat-label">B站/主播推荐</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 70%; background: var(--accent);"></div></div>
+          <span class="stat-value">高</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Steam 算法推荐</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 55%; background: var(--accent);"></div></div>
+          <span class="stat-value">中</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">朋友口碑传播</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 65%; background: var(--accent);"></div></div>
+          <span class="stat-value">中高</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">播客/媒体报道</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 40%; background: var(--accent2);"></div></div>
+          <span class="stat-value">中</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">独立游戏展/奖项</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 30%; background: var(--accent2);"></div></div>
+          <span class="stat-value">低中</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag blue" style="margin-bottom: 16px;">消费行为</div>
+        <h3 style="font-family: 'Noto Serif SC', serif; font-size: 16px; margin-bottom: 16px;">购买与游玩模式</h3>
+        <div class="stat-row">
+          <span class="stat-label">游玩时长/场次</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 80%; background: var(--accent2);"></div></div>
+          <span class="stat-value">1-2次</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">总游玩时长</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 30%; background: var(--accent2);"></div></div>
+          <span class="stat-value">2-10h</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">DLC 购买率</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 45%; background: var(--accent3);"></div></div>
+          <span class="stat-value">中</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">二次游玩率</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 20%; background: var(--red);"></div></div>
+          <span class="stat-value">低</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">评论/社区参与</span>
+          <div class="stat-bar"><div class="stat-bar-fill" style="width: 60%; background: var(--accent2);"></div></div>
+          <span class="stat-value">中高</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5: TRENDS & CHANGES -->
+<section class="section" id="s5">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2 class="section-title">玩家群体近年变化</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="grid-2" style="gap: 48px; align-items: start;">
+      <div>
+        <div style="margin-bottom: 32px;">
+          <span class="tag" style="margin-bottom: 16px; display: inline-block;">2019—2025 趋势演变</span>
+        </div>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">2019</div>
+            <div class="timeline-title">游戏发行 · 最初玩家构成</div>
+            <div class="timeline-body">核心用户为PC独立游戏爱好者与推理游戏硬核受众。bilibili联合发行带来了B站二次元/广播剧圈层。Steam首日热销，好评率极高，证明了小众品类的市场潜力。</div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">2019—2021</div>
+            <div class="timeline-title">DLC扩展 · KOL联动破圈</div>
+            <div class="timeline-body">中元节特别篇DLC邀请B站头部UP主（逍遥散人、女流等）与虚拟UP主参与配音，触达更广泛的泛娱乐用户。这一模式验证了"配音明星联动"对叙事游戏拉新的有效性，但也引发"宣传策略vs游戏品质"的讨论。</div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">2022</div>
+            <div class="timeline-title">移动端上线 · 受众再次扩展</div>
+            <div class="timeline-body">iOS/Google Play版本上线，打开了移动端入口。碎片化游玩场景与该游戏"戴耳机通勤/睡前体验"的使用习惯高度契合，吸引了不具备PC游玩习惯的轻度用户群体。</div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">2023—2025</div>
+            <div class="timeline-title">大盘变化 · 玩家审美迭代</div>
+            <div class="timeline-body">国内独立游戏市场持续扩大，玩家品味趋于多元且成熟。叙事解谜品类竞品增多（《火山的女儿》等销量破百万），同时玩家对"内容量与定价性价比"、"叙事深度"的期待显著提升，对"形式大于内容"的批评增多。</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="tag purple" style="margin-bottom: 16px;">当前市场环境</div>
+          <h3 style="font-family: 'Noto Serif SC', serif; font-size: 18px; margin-bottom: 16px;">2023-2025 玩家群体关键新变化</h3>
+
+          <div class="trend-item">
+            <span class="trend-arrow">↑</span>
+            <div class="trend-body">
+              <h4>叙事游戏整体受众扩大</h4>
+              <p>《黑神话：悟空》(2024)带来的国产游戏热潮、大厂投资国产独立游戏，都在帮助培育更多愿意为单机/叙事游戏付费的用户基础。</p>
+            </div>
+          </div>
+
+          <div class="trend-item">
+            <span class="trend-arrow">↑</span>
+            <div class="trend-body">
+              <h4>女性玩家群体的持续增长</h4>
+              <p>叙事/解谜品类中女性玩家比例持续上升。广播剧受众与游戏受众的交叉更加明显，"听觉叙事"正在成为独立的审美偏好细分。</p>
+            </div>
+          </div>
+
+          <div class="trend-item">
+            <span class="trend-arrow">↑</span>
+            <div class="trend-body">
+              <h4>对"内容密度与情感共鸣"要求提升</h4>
+              <p>玩家越来越不满足于纯粹的形式创新，开始要求更强的情感体验和更深的角色塑造。《宇宙之轮姐妹会》《咖啡心语》等叙事深度游戏受到高度认可。</p>
+            </div>
+          </div>
+
+          <div class="trend-item">
+            <span class="trend-arrow">↓</span>
+            <div class="trend-body">
+              <h4>单一玩法新鲜感的快速衰退</h4>
+              <p>信息传播加速使"玩法新颖"的生命周期缩短。玩家更快进入"判断内容深度"的评估阶段，对"形式大于内容"的容忍度降低。</p>
+            </div>
+          </div>
+
+          <div class="trend-item">
+            <span class="trend-arrow">→</span>
+            <div class="trend-body">
+              <h4>玩法与叙事深度需协同进化</h4>
+              <p>当前最受认可的叙事解谜游戏，往往是玩法机制与故事表达相互强化的作品。单纯靠"机制独特"已不足以支撑高口碑，故事的情感重量与难度曲线同样关键。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Opportunities for new game -->
+    <div style="margin-top: 60px;">
+      <div class="summary-card">
+        <div class="tag" style="margin-bottom: 24px;">对新作的潜在机会点</div>
+        <h3 style="font-family: 'Noto Serif SC', serif; font-size: 22px; margin-bottom: 32px;">基于 Unheard 玩家群体的新作设计启示</h3>
+        <div class="grid-3" style="gap: 20px;">
+          <div style="padding: 24px; border: 1px solid var(--border); background: var(--surface2);">
+            <div style="font-size: 28px; margin-bottom: 12px;">🎯</div>
+            <h4 style="font-family: 'Noto Serif SC', serif; font-size: 15px; margin-bottom: 8px;">提升解谜深度与惩罚机制</h4>
+            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">玩家最大痛点是难度过低、成就感不足。引入错误惩罚、多层信息误导、非充分证据推理等机制，可显著提升核心用户满意度。</p>
+          </div>
+          <div style="padding: 24px; border: 1px solid var(--border); background: var(--surface2);">
+            <div style="font-size: 28px; margin-bottom: 12px;">❤️</div>
+            <h4 style="font-family: 'Noto Serif SC', serif; font-size: 15px; margin-bottom: 8px;">加强情感共鸣与角色塑造</h4>
+            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">玩家认为Unheard代入感不足，情绪调动有限。新作可强化角色关系、增加情感弧线，让解谜结果与情感投入产生真实联结。</p>
+          </div>
+          <div style="padding: 24px; border: 1px solid var(--border); background: var(--surface2);">
+            <div style="font-size: 28px; margin-bottom: 12px;">📦</div>
+            <h4 style="font-family: 'Noto Serif SC', serif; font-size: 15px; margin-bottom: 8px;">增加内容体量或可重玩性</h4>
+            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">内容过少是最高频抱怨。可设计多结局分支、隐藏层叙事、或构建案件宇宙感，让玩家愿意在同一案件中多次深挖不同视角。</p>
+          </div>
+          <div style="padding: 24px; border: 1px solid var(--border); background: var(--surface2);">
+            <div style="font-size: 28px; margin-bottom: 12px;">🔧</div>
+            <h4 style="font-family: 'Noto Serif SC', serif; font-size: 15px; margin-bottom: 8px;">引入辅助工具系统</h4>
+            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">多位玩家建议增加笔记板、关系图谱、时间线标记等工具，让玩家从"反复听"中解放，将认知能量转移到推理本身。</p>
+          </div>
+          <div style="padding: 24px; border: 1px solid var(--border); background: var(--surface2);">
+            <div style="font-size: 28px; margin-bottom: 12px;">📱</div>
+            <h4 style="font-family: 'Noto Serif SC', serif; font-size: 15px; margin-bottom: 8px;">深化移动端体验设计</h4>
+            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">移动端用户在增长，但"通勤/睡前耳机场景"需要针对性的UX设计。字幕支持、触控优化、进度保存对移动端至关重要。</p>
+          </div>
+          <div style="padding: 24px; border: 1px solid var(--border); background: var(--surface2);">
+            <div style="font-size: 28px; margin-bottom: 12px;">🌍</div>
+            <h4 style="font-family: 'Noto Serif SC', serif; font-size: 15px; margin-bottom: 8px;">强化出海能力</h4>
+            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">Unheard英文版好评率同样高，证明玩法有全球吸引力。字幕系统、文化中性化处理、本地化配音质量是打开海外市场的关键。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 6: DESIGN PROPOSALS -->
+<section class="section" id="s6">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2 class="section-title">如果我是制作人——新作三套方案</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <p style="font-size: 15px; color: var(--text-muted); max-width: 680px; margin-bottom: 60px; line-height: 1.9;">
+      基于对 Unheard 核心用户诉求、最高频痛点以及2023—2025年叙事解谜市场走向的综合判断，以下三套方案各自解决不同的核心矛盾，且可行性均来自现有受众基础的延伸，而非颠覆。
+    </p>
+
+    <!-- Proposal 1 -->
+    <div style="margin-bottom: 48px; border: 1px solid var(--border); background: var(--surface); overflow: hidden;">
+      <div style="background: linear-gradient(90deg, rgba(139,101,48,0.10) 0%, transparent 100%); padding: 32px 40px; border-bottom: 1px solid var(--border); display: flex; align-items: baseline; gap: 24px;">
+        <span style="font-family: 'Space Mono', monospace; font-size: 48px; font-weight: 700; color: rgba(139,101,48,0.18); line-height: 1;">A</span>
+        <div>
+          <div class="tag" style="margin-bottom: 10px;">方案一 · 最推荐</div>
+          <h3 style="font-family: 'Noto Serif SC', serif; font-size: 24px; font-weight: 700; margin-bottom: 6px;">「声探宇宙」——多案件叙事世界观构建</h3>
+          <p style="font-size: 14px; color: var(--text-muted);">解决问题：内容体量不足 + 重复游玩价值低 + 玩家情感投入弱</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="padding: 40px; gap: 48px;">
+        <div>
+          <h4 style="font-family: 'Noto Serif SC', serif; font-size: 16px; margin-bottom: 16px; color: var(--accent);">核心设计思路</h4>
+          <p style="font-size: 14px; color: var(--text-muted); line-height: 1.8; margin-bottom: 20px;">
+            构建一个完整的叙事宇宙：每个案件是独立故事，但案件之间存在<strong style="color: var(--text);">隐性人物关联与世界观线索</strong>。玩家在"本局案件"层解谜，同时积累跨案件的碎片信息，拼凑出更大的阴谋或真相。这直接击中了Unheard最大的遗憾——玩完即完，没有留白。
+          </p>
+          <p style="font-size: 14px; color: var(--text-muted); line-height: 1.8;">
+            参考逻辑：《极乐迪斯科》的城市叙事层次、《十三机兵防卫圈》的多线交叉——但体量控制在"每案3-4小时，主线5-6个案件"的规模，保持精炼不拖沓。
+          </p>
+        </div>
+
+        <div>
+          <h4 style="font-family: 'Noto Serif SC', serif; font-size: 16px; margin-bottom: 16px; color: var(--accent);">关键设计节点</h4>
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="background: var(--bg); border-left: 3px solid var(--accent); padding: 14px 16px;">
+              <div style="font-size: 13px; font-weight: 500; margin-bottom: 4px;">① 案件内：深度谜题层</div>
+              <div style="font-size: 12px; color: var(--text-muted);">引入误导信息与不充分证据，玩家需主动推理而非"听完答题"。增加错误记录但不惩罚，用"推理准确度"作为隐性评价。</div>
+            </div>
+            <div style="background: var(--bg); border-left: 3px solid var(--accent); padding: 14px 16px;">
+              <div style="font-size: 13px; font-weight: 500; margin-bottom: 4px;">② 案件间：世界观线索层</div>
+              <div style="font-size: 12px; color: var(--text-muted);">每案埋入1-2条跨案线索（某个名字、某通神秘电话）。多案通关后解锁"终章"，揭示底层真相，驱动二次游玩挖掘。</div>
+            </div>
+            <div style="background: var(--bg); border-left: 3px solid var(--accent); padding: 14px 16px;">
+              <div style="font-size: 13px; font-weight: 500; margin-bottom: 4px;">③ 档案室系统</div>
+              <div style="font-size: 12px; color: var(--text-muted);">玩家积累的推理笔记、人物关系、时间线自动整合成可查阅的"档案室"，满足整理癖玩家需求，也强化情感投入。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 0 40px 36px; display: flex; gap: 32px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+          <span style="color: var(--green);">✓</span>
+          <span style="color: var(--text-muted);">直接满足"意犹未尽"心理，提供2-3倍内容深度</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+          <span style="color: var(--green);">✓</span>
+          <span style="color: var(--text-muted);">世界观积累能建立强粉丝社群，激活讨论与二创</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+          <span style="color: var(--accent);">△</span>
+          <span style="color: var(--text-muted);">制作成本线性增长，需控制叙事复杂度上限</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Proposal 2 -->
+    <div style="margin-bottom: 48px; border: 1px solid var(--border); background: var(--surface); overflow: hidden;">
+      <div style="background: linear-gradient(90deg, rgba(45,95,150,0.10) 0%, transparent 100%); padding: 32px 40px; border-bottom: 1px solid var(--border); display: flex; align-items: baseline; gap: 24px;">
+        <span style="font-family: 'Space Mono', monospace; font-size: 48px; font-weight: 700; color: rgba(45,95,150,0.18); line-height: 1;">B</span>
+        <div>
+          <div class="tag blue" style="margin-bottom: 10px;">方案二 · 玩法进化向</div>
+          <h3 style="font-family: 'Noto Serif SC', serif; font-size: 24px; font-weight: 700; margin-bottom: 6px;">「不可靠的声音」——信息欺骗与主动验证机制</h3>
+          <p style="font-size: 14px; color: var(--text-muted);">解决问题：解谜难度低 + 二级机制缺失 + 上手即精通</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="padding: 40px; gap: 48px;">
+        <div>
+          <h4 style="font-family: 'Noto Serif SC', serif; font-size: 16px; margin-bottom: 16px; color: var(--accent2);">核心设计思路</h4>
+          <p style="font-size: 14px; color: var(--text-muted); line-height: 1.8; margin-bottom: 20px;">
+            打破Unheard"信息对等原则"的一部分：引入<strong style="color: var(--text);">说谎的角色、不完整的录音、情绪化的扭曲叙述</strong>。声音不再是客观真相，而是主观陈述。玩家需要在多个"不可靠叙述者"之间识别矛盾、主动验证。
+          </p>
+          <p style="font-size: 14px; color: var(--text-muted); line-height: 1.8;">
+            灵感来自文学中的"不可靠叙述者"手法（《消失的爱人》《蝴蝶梦》）以及《先驱者》《Return of the Obra Dinn》的信息推断逻辑。这是对"听觉叙事"哲学的深度延伸，而非背叛。
+          </p>
+        </div>
+
+        <div>
+          <h4 style="font-family: 'Noto Serif SC', serif; font-size: 16px; margin-bottom: 16px; color: var(--accent2);">关键设计节点</h4>
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="background: var(--bg); border-left: 3px solid var(--accent2); padding: 14px 16px;">
+              <div style="font-size: 13px; font-weight: 500; margin-bottom: 4px;">① 情绪滤镜系统</div>
+              <div style="font-size: 12px; color: var(--text-muted);">当角色说谎或情绪激动时，声音有轻微的"失真感"（非直白提示，需玩家自行感知），训练听觉敏感度。</div>
+            </div>
+            <div style="background: var(--bg); border-left: 3px solid var(--accent2); padding: 14px 16px;">
+              <div style="font-size: 13px; font-weight: 500; margin-bottom: 4px;">② 矛盾标记工具</div>
+              <div style="font-size: 12px; color: var(--text-muted);">玩家可标记"可疑陈述"，将两段矛盾对话并排回放对比，形成主动验证行为，而非被动接收。</div>
+            </div>
+            <div style="background: var(--bg); border-left: 3px solid var(--accent2); padding: 14px 16px;">
+              <div style="font-size: 13px; font-weight: 500; margin-bottom: 4px;">③ 多版本真相结局</div>
+              <div style="font-size: 12px; color: var(--text-muted);">案件存在2-3个"可自洽的答案"，玩家基于不同的信任判断走向不同结局，通关后解锁"真相回溯"，大幅提升重玩价值。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 0 40px 36px; display: flex; gap: 32px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+          <span style="color: var(--green);">✓</span>
+          <span style="color: var(--text-muted);">直击最高频痛点，难度和成就感双重提升</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+          <span style="color: var(--green);">✓</span>
+          <span style="color: var(--text-muted);">多结局设计大幅提升重玩率和讨论热度</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+          <span style="color: var(--accent);">△</span>
+          <span style="color: var(--text-muted);">平衡难度曲线是最大挑战，避免劝退轻度用户</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Proposal 3 -->
+    <div style="margin-bottom: 48px; border: 1px solid var(--border); background: var(--surface); overflow: hidden;">
+      <div style="background: linear-gradient(90deg, rgba(94,61,143,0.10) 0%, transparent 100%); padding: 32px 40px; border-bottom: 1px solid var(--border); display: flex; align-items: baseline; gap: 24px;">
+        <span style="font-family: 'Space Mono', monospace; font-size: 48px; font-weight: 700; color: rgba(94,61,143,0.18); line-height: 1;">C</span>
+        <div>
+          <div class="tag purple" style="margin-bottom: 10px;">方案三 · 情感深度向</div>
+          <h3 style="font-family: 'Noto Serif SC', serif; font-size: 24px; font-weight: 700; margin-bottom: 6px;">「目击者」——以情感重量驱动的道德推理</h3>
+          <p style="font-size: 14px; color: var(--text-muted);">解决问题：玩家代入感弱 + 情绪调动不足 + 解谜后无情感余韵</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="padding: 40px; gap: 48px;">
+        <div>
+          <h4 style="font-family: 'Noto Serif SC', serif; font-size: 16px; margin-bottom: 16px; color: var(--accent3);">核心设计思路</h4>
+          <p style="font-size: 14px; color: var(--text-muted); line-height: 1.8; margin-bottom: 20px;">
+            不追求"谁是凶手"，而追问<strong style="color: var(--text);">"知道了真相，你要怎么做"</strong>。玩家在掌握充分信息后面临道德选择：举报？沉默？保护谁？真相并非终点而是起点，选择决定结局走向。
+          </p>
+          <p style="font-size: 14px; color: var(--text-muted); line-height: 1.8;">
+            这将游戏从"解谜工具"升级为"道德镜子"。参考《这是我的战争》《奥伯拉·丁号的回归》对玩家价值观的叩问——但以听觉叙事的轻量方式呈现，不增加操作复杂度。
+          </p>
+        </div>
+
+        <div>
+          <h4 style="font-family: 'Noto Serif SC', serif; font-size: 16px; margin-bottom: 16px; color: var(--accent3);">关键设计节点</h4>
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="background: var(--bg); border-left: 3px solid var(--accent3); padding: 14px 16px;">
+              <div style="font-size: 13px; font-weight: 500; margin-bottom: 4px;">① 灰色道德困境设计</div>
+              <div style="font-size: 12px; color: var(--text-muted);">每个案件的"凶手"都有可理解甚至可同情的动机，受害者也有不堪的一面。听得越完整，判断越困难。</div>
+            </div>
+            <div style="background: var(--bg); border-left: 3px solid var(--accent3); padding: 14px 16px;">
+              <div style="font-size: 13px; font-weight: 500; margin-bottom: 4px;">② 选择后果系统</div>
+              <div style="font-size: 12px; color: var(--text-muted);">玩家提交"处置意见"后，以文字结局卡呈现每个人物的后续命运，让选择产生真实重量，形成情感留白。</div>
+            </div>
+            <div style="background: var(--bg); border-left: 3px solid var(--accent3); padding: 14px 16px;">
+              <div style="font-size: 13px; font-weight: 500; margin-bottom: 4px;">③ 社区选择可视化</div>
+              <div style="font-size: 12px; color: var(--text-muted);">通关后展示"全服玩家如何选择"的统计，激发强烈的社区讨论与传播，这是口碑发酵的天然引擎。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 0 40px 36px; display: flex; gap: 32px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+          <span style="color: var(--green);">✓</span>
+          <span style="color: var(--text-muted);">强情感留白是当前独立游戏口碑传播最强驱动力</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+          <span style="color: var(--green);">✓</span>
+          <span style="color: var(--text-muted);">社区选择统计天然制造热议话题与二次传播</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+          <span style="color: var(--accent);">△</span>
+          <span style="color: var(--text-muted);">剧本难度极高，道德灰区需精心平衡避免强行煽情</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparison summary -->
+    <div style="background: var(--surface); border: 1px solid var(--border); padding: 40px;">
+      <div class="tag" style="margin-bottom: 24px;">方案综合对比</div>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th>方案 A · 声探宇宙</th>
+            <th>方案 B · 不可靠的声音</th>
+            <th>方案 C · 目击者</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="cell-highlight">解决核心痛点</td>
+            <td>内容体量 + 重玩价值</td>
+            <td>难度 + 挑战感</td>
+            <td>情感共鸣 + 余韵</td>
+          </tr>
+          <tr>
+            <td class="cell-highlight">目标用户</td>
+            <td>核心推理爱好者 + 叙事迷</td>
+            <td>硬核解谜玩家</td>
+            <td>叙事/情感向用户</td>
+          </tr>
+          <tr>
+            <td class="cell-highlight">制作复杂度</td>
+            <td><span class="dot-neutral">◐</span> 中高（需世界观设计）</td>
+            <td><span class="dot-negative">●</span> 高（难度平衡难）</td>
+            <td><span class="dot-positive">●</span> 中（剧本导向）</td>
+          </tr>
+          <tr>
+            <td class="cell-highlight">口碑传播潜力</td>
+            <td><span class="dot-positive">●</span> 高（社群效应）</td>
+            <td><span class="dot-neutral">◐</span> 中（硬核圈层）</td>
+            <td><span class="dot-positive">●</span> 极高（话题天然）</td>
+          </tr>
+          <tr>
+            <td class="cell-highlight">是否可组合</td>
+            <td colspan="3" style="text-align: center; color: var(--accent);">A + B 是理想组合：宇宙叙事框架 × 不可靠叙述谜题 ＝ 内容深度与挑战感双满足；C 的道德系统可作为 A 框架内单案件的情感高潮设计</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <p style="margin-bottom: 8px;">疑案追声 · UNHEARD — 深度拆解报告</p>
+    <p>数据来源：Steam 评价（32,517条）/ 豆瓣 / 知乎 / 3DM / 游民星空 / 篝火营地 / indienova / 公开采访资料</p>
+    <p style="margin-top: 8px; color: var(--text-dim);">© 2026 · NEXT Studios 新作研究</p>
+  </div>
+</footer>
+
+<script>
+// Animate stat bars on scroll
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.style.width = entry.target.dataset.width;
+    }
+  });
+}, { threshold: 0.2 });
+
+// Update nav dots on scroll
+const sections = ['s1','s2','s3','s4','s5','s6'];
+const dots = document.querySelectorAll('.nav-dot');
+
+window.addEventListener('scroll', () => {
+  const scrollPos = window.scrollY + window.innerHeight / 2;
+  const heroEnd = document.querySelector('.hero').offsetHeight;
+
+  if (scrollPos < heroEnd) {
+    dots.forEach((d, i) => d.classList.toggle('active', i === 0));
+    return;
+  }
+
+  sections.forEach((id, idx) => {
+    const el = document.getElementById(id);
+    if (el) {
+      const top = el.offsetTop;
+      const bottom = top + el.offsetHeight;
+      if (scrollPos >= top && scrollPos < bottom) {
+        dots.forEach((d, i) => d.classList.toggle('active', i === idx + 1));
+      }
+    }
+  });
+});
+</script>
+</body>
+</html>
